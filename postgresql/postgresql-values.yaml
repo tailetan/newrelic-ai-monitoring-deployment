@@ -1,3 +1,13 @@
+# Bitnami PostgreSQL Helm values (chart bitnami/postgresql 16.7.4)
+# NOTE: since Sep 2025 Bitnami no longer publishes free versioned images under docker.io/bitnami.
+#       The same images are kept under docker.io/bitnamilegacy, so we point the chart there.
+global:
+  security:
+    allowInsecureImages: true
+
+image:
+  repository: bitnamilegacy/postgresql
+
 auth:
   postgresPassword: "supersecret"
   username: "appuser"
@@ -8,7 +18,7 @@ primary:
   persistence:
     enabled: true
     size: 10Gi
-  
+
   initdb:
     scriptsConfigMap: postgresql-initdb
 
@@ -24,8 +34,14 @@ primary:
 readReplicas:
   replicaCount: 0
 
-# Optional: Enable metrics
+# Optional: Enable metrics (postgres-exporter sidecar)
 metrics:
   enabled: true
+  image:
+    repository: bitnamilegacy/postgres-exporter
   serviceMonitor:
     enabled: false
+
+volumePermissions:
+  image:
+    repository: bitnamilegacy/os-shell

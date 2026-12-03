@@ -24,7 +24,8 @@ spec:
     spec:
       containers:
       - name: chatbot
-        image: taloc/python:withnewrelic
+        imagePullPolicy: IfNotPresent
+        image: newrelic-demo/python:withnewrelic
         ports:
         - containerPort: 5000
           name: http
@@ -34,6 +35,13 @@ spec:
             secretKeyRef:
               name: ai-secrets
               key: openai-api-key
+        # LLM backend: Ollama (free, in-cluster, OpenAI-compatible). Empty OPENAI_BASE_URL = api.openai.com
+        - name: OPENAI_BASE_URL
+          value: "http://ollama:11434/v1"
+        - name: MODEL
+          value: "qwen2.5:0.5b"
+        - name: MAX_TOKENS
+          value: "150"
         - name: NEW_RELIC_CONFIG_FILE
           value: "/etc/newrelic/newrelic.ini"
         - name: NEW_RELIC_APP_NAME
@@ -46,11 +54,13 @@ spec:
         - name: NEW_RELIC_ENVIRONMENT
           value: "production"
         - name: NEW_RELIC_CLUSTER_NAME
-          value: "default"
+          value: "minikube-newrelic-demo"
         - name: NEW_RELIC_AI_MONITORING_ENABLED
           value: "true"
+        - name: NEW_RELIC_DISTRIBUTED_TRACING_ENABLED
+          value: "true"
         - name: NEW_RELIC_METADATA_KUBERNETES_CLUSTER_NAME
-          value: "default"
+          value: "minikube-newrelic-demo"
         - name: NEW_RELIC_METADATA_KUBERNETES_NODE_NAME
           valueFrom:
             fieldRef:

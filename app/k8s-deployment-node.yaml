@@ -21,14 +21,11 @@ spec:
         app: frontend      
     spec:
       terminationGracePeriodSeconds: 30
-      # Add imagePullSecrets to pull from private Docker Hub
-      imagePullSecrets:
-      - name: dockerhub-secret
 
       containers:
         - name: frontend
-          image: taloc/react-crud-app:withoutnewrelic
-          imagePullPolicy: Always
+          image: newrelic-demo/react-crud-app:withoutnewrelic
+          imagePullPolicy: IfNotPresent
           ports:
             - name: app
               containerPort: 5000

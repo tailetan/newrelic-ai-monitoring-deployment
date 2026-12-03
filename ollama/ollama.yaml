@@ -1,0 +1,75 @@
+# Ollama - free local LLM server with an OpenAI-compatible API (http://ollama:11434/v1).
+# Used by the ai-chatbot instead of the paid OpenAI API. The New Relic Python agent instruments the
+# OpenAI client, so the chatbot's LLM calls are still captured by New Relic AI Monitoring.
+# The container pulls the model on start-up; the pod becomes Ready only when the model is available.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: default
+  labels:
+    app: ollama
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.5.7
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama serve &
+              until ollama list >/dev/null 2>&1; do sleep 1; done
+              ollama pull "$MODEL"
+              wait
+          env:
+            - name: MODEL
+              value: "qwen2.5:0.5b"          # ~400 MB, runs fine on CPU
+            - name: OLLAMA_KEEP_ALIVE
+              value: "24h"                   # keep the model in memory between requests
+          ports:
+            - name: http
+              containerPort: 11434
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "ollama show \"$MODEL\" >/dev/null 2>&1"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 60
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "3Gi"
+              cpu: "2"
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      volumes:
+        - name: models
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: default
+  labels:
+    app: ollama
+spec:
+  selector:
+    app: ollama
+  ports:
+    - name: http
+      port: 11434
+      targetPort: 11434
+  type: ClusterIP

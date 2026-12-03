@@ -18,13 +18,11 @@ spec:
         app: ai-chatbot
         version: v1
     spec:
-      # Add imagePullSecrets to pull from private Docker Hub
-      imagePullSecrets:
-      - name: dockerhub-secret
 
       containers:
       - name: chatbot
-        image: taloc/python:withoutnewrelic
+        imagePullPolicy: IfNotPresent
+        image: newrelic-demo/python:withoutnewrelic
         ports:
         - containerPort: 5000
           name: http
@@ -34,6 +32,13 @@ spec:
             secretKeyRef:
               name: ai-secrets
               key: openai-api-key
+        # LLM backend: Ollama (free, in-cluster, OpenAI-compatible). Empty OPENAI_BASE_URL = api.openai.com
+        - name: OPENAI_BASE_URL
+          value: "http://ollama:11434/v1"
+        - name: MODEL
+          value: "qwen2.5:0.5b"
+        - name: MAX_TOKENS
+          value: "150"
         resources:
           requests:
             memory: "256Mi"
