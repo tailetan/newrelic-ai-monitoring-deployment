@@ -14,10 +14,11 @@ function Write-Ok([string]$Message)      { Write-Host "[OK] $Message" -Foregroun
 function Write-Warn2([string]$Message)   { Write-Host "[WARN] $Message" -ForegroundColor Yellow }
 
 # Run a native command and stop if it fails (PowerShell 5.1 does not do this by itself)
+# (Simple function using $args on purpose: flags such as -o / -n are passed to the exe untouched.)
 function Invoke-Checked {
-    param([Parameter(Mandatory)][string]$Exe, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
-    & $Exe @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "Command failed ($LASTEXITCODE): $Exe $($Arguments -join ' ')" }
+    $exe = $args[0]; $rest = @($args | Select-Object -Skip 1)
+    & $exe @rest
+    if ($LASTEXITCODE -ne 0) { throw "Command failed ($LASTEXITCODE): $exe $($rest -join ' ')" }
 }
 
 # kubectl create ... --dry-run=client -o yaml | kubectl apply -f -   (idempotent create)
@@ -32,9 +33,9 @@ function Apply-Generated {
 # Run a native command that is allowed to fail; returns its combined output as text.
 # (In Windows PowerShell 5.1, redirecting stderr under ErrorActionPreference=Stop would throw.)
 function Invoke-Soft {
-    param([Parameter(Mandatory)][string]$Exe, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
+    $exe = $args[0]; $rest = @($args | Select-Object -Skip 1)
     $ErrorActionPreference = 'Continue'
-    $out = & $Exe @Arguments 2>&1 | ForEach-Object { "$_" }
+    $out = & $exe @rest 2>&1 | ForEach-Object { "$_" }
     return ($out -join "`n").Trim()
 }
 

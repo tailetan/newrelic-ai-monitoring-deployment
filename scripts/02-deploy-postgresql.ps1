@@ -27,9 +27,9 @@ if ($LASTEXITCODE -ne 0) {
 Write-Step 'Testing database connection'
 $pgPassword = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(
     (kubectl get secret --namespace database postgresql -o jsonpath='{.data.postgres-password}')))
-Invoke-Checked kubectl exec -n database postgresql-0 -- env "PGPASSWORD=$pgPassword" psql -U postgres -d testdb -c 'SELECT version();'
-Invoke-Checked kubectl exec -n database postgresql-0 -- env "PGPASSWORD=$pgPassword" psql -U postgres -d testdb -c '\dt'
-Invoke-Checked kubectl exec -n database postgresql-0 -- env "PGPASSWORD=$pgPassword" psql -U postgres -d testdb -c 'SELECT id, email, first_name, last_name FROM users;'
+Invoke-Checked kubectl exec -n database postgresql-0 '--' env "PGPASSWORD=$pgPassword" psql -U postgres -d testdb -c 'SELECT version();'
+Invoke-Checked kubectl exec -n database postgresql-0 '--' env "PGPASSWORD=$pgPassword" psql -U postgres -d testdb -c '\dt'
+Invoke-Checked kubectl exec -n database postgresql-0 '--' env "PGPASSWORD=$pgPassword" psql -U postgres -d testdb -c 'SELECT id, email, first_name, last_name FROM users;'
 
 Write-Host ''
 Write-Host 'Host:     postgresql.database.svc.cluster.local'

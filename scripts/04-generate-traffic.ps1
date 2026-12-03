@@ -27,7 +27,7 @@ try {
     Invoke-WebRequest "$base/health" -UseBasicParsing -TimeoutSec 3 | Out-Null
     Write-Ok "Using existing port-forward on $base"
 } catch {
-    Write-Step "Starting port-forward svc/frontend $LocalPort:80"
+    Write-Step "Starting port-forward svc/frontend ${LocalPort}:80"
     $pf = Start-Process kubectl -ArgumentList "port-forward svc/frontend ${LocalPort}:80 -n $Namespace" -PassThru -WindowStyle Hidden
     Start-Sleep -Seconds 4
 }

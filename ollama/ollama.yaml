@@ -28,7 +28,7 @@ spec:
             - |
               ollama serve &
               until ollama list >/dev/null 2>&1; do sleep 1; done
-              ollama pull "$MODEL"
+              until ollama pull "$MODEL"; do echo "pull failed, retrying in 10s"; sleep 10; done
               wait
           env:
             - name: MODEL

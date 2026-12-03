@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Step 1 - Infrastructure: install kubectl / helm / minikube (portable, no admin) and start a
   local Kubernetes cluster on Windows using the Hyper-V driver. Windows replacement for k3s-setup/setup-k3s.sh.
@@ -8,9 +8,12 @@
 #>
 param(
     [int]$Cpus = 4,
-    [int]$Memory = 10240,
+    [int]$Memory = 6144,
     [string]$DiskSize = '40g',
-    [string]$KubernetesVersion = 'v1.31.4'
+    [string]$KubernetesVersion = 'v1.31.4',
+    # Hyper-V switch for the VM. Empty = 'minikube-external' if it exists (see 00b-create-external-switch.ps1),
+    # otherwise minikube's default ("Default Switch").
+    [string]$VirtualSwitch = ''
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -52,8 +55,16 @@ $status = Invoke-Soft minikube status --format '{{.Host}}'
 if ($status -eq 'Running') {
     Write-Ok 'minikube is already running'
 } else {
-    Invoke-Checked minikube start --driver=hyperv --cpus=$Cpus --memory=$Memory --disk-size=$DiskSize `
-        --kubernetes-version=$KubernetesVersion
+    if (-not $VirtualSwitch -and (Get-VMSwitch -Name 'minikube-external' -ErrorAction SilentlyContinue)) {
+        $VirtualSwitch = 'minikube-external'
+    }
+    $startArgs = @('start', '--driver=hyperv', "--cpus=$Cpus", "--memory=$Memory", "--disk-size=$DiskSize",
+        "--kubernetes-version=$KubernetesVersion")
+    if ($VirtualSwitch) {
+        Write-Host "Using Hyper-V switch: $VirtualSwitch"
+        $startArgs += "--hyperv-virtual-switch=$VirtualSwitch"
+    }
+    Invoke-Checked minikube @startArgs
 }
 Invoke-Checked minikube addons enable metrics-server
 
