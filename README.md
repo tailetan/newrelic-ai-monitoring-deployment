@@ -52,7 +52,7 @@ Kubernetes runs in a small Hyper-V VM managed by **minikube**, which replaces K3
 
 ## Prerequisites
 
-* Windows 10/11 **Pro/Enterprise** (Hyper-V), 16 GB RAM or more, ~40 GB free disk space
+* Windows 10/11 **Pro/Enterprise** (Hyper-V), 16 GB RAM or more (the VM uses 6 GB), ~40 GB free disk space
 * A free [New Relic account](https://newrelic.com/signup) and its **INGEST - LICENSE** key
   (profile menu → *API keys*)
 * Both repositories cloned next to each other:
@@ -72,6 +72,16 @@ Restart-Computer
 ```
 
 This enables Hyper-V and adds your user to *Hyper-V Administrators*, so the remaining steps work from a normal terminal.
+
+**Company-managed laptops:** `minikube start` may fail with `create host timed out` because the VM never gets an IP.
+In that case the firewall policy is blocking DHCP on Hyper-V's *Default Switch* (`AllowLocalFirewallRules = False` on the Public profile).
+The fix is an external switch bridged to your Wi-Fi/Ethernet, created from an Administrator PowerShell.
+`01-setup-minikube.ps1` uses it automatically:
+
+```powershell
+.\scripts\00b-create-external-switch.ps1      # creates switch "minikube-external"
+minikube delete                               # remove the half-created VM, then run step 1 again
+```
 
 ### 1. Set up infrastructure – Kubernetes cluster (minikube)
 
@@ -160,4 +170,7 @@ minikube stop                            # or just stop the VM to save resources
 * **The `ai-chatbot` answer is slow the first time.** Ollama loads the model on the first request, which takes about 10–30 s on CPU.
 * **No data in New Relic.** Check the license key (`kubectl get secret newrelic-license-key -o yaml`) and the agent logs:
   `kubectl logs deploy/ai-chatbot`, `kubectl logs deploy/backend-api`.
-* **Pods are `Pending`.** The VM is too small. Run `minikube delete`, then `.\scripts\01-setup-minikube.ps1 -Memory 12288`.
+* **Pods are `Pending`.** The VM is too small. Run `minikube delete`, then `.\scripts\01-setup-minikube.ps1 -Memory 8192`.
+* **`Unable to allocate ... MB of RAM`.** Not enough free host memory, often because WSL is using it. Close apps or run `wsl --shutdown`, or use a smaller VM with `-Memory`.
+* **`create host timed out`.** The VM got no IP. See *Company-managed laptops* in step 0.
+* **Ollama pod not Ready.** The model download from registry.ollama.ai failed. The container retries automatically. Check with `kubectl logs deploy/ollama`.
