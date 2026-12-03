@@ -1,0 +1,93 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  selector:
+    matchLabels:
+      app: frontend
+  replicas: 1
+  revisionHistoryLimit: 1
+  progressDeadlineSeconds: 600
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 50%
+      maxSurge: 100%
+  template:
+    metadata:
+      labels:
+        app: frontend      
+    spec:
+      terminationGracePeriodSeconds: 30
+      # Add imagePullSecrets to pull from private Docker Hub
+      imagePullSecrets:
+      - name: dockerhub-secret
+
+      containers:
+        - name: frontend
+          image: taloc/react-crud-app:withoutnewrelic
+          imagePullPolicy: Always
+          ports:
+            - name: app
+              containerPort: 5000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /
+              port: app
+            failureThreshold: 30
+            periodSeconds: 20   
+          livenessProbe:
+            httpGet:
+              path: /
+              port: app
+            initialDelaySeconds: 30
+            periodSeconds: 30    
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+            - name: APP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.labels['app']               
+          resources: {}
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: true
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+      name: app

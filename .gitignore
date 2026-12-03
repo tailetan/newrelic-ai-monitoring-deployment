@@ -1,0 +1,15 @@
+# Secrets - never commit
+secrets/secrets.yaml
+newrelic/values.yaml
+appsettings.json
+app/secret-backend.yaml
+app-with-newrelic/secret-backend.yaml
+*.env.local
+.values_checksum
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
